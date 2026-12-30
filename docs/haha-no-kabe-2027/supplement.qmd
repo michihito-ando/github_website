@@ -1,0 +1,756 @@
+---
+title: "「母になることの後悔」と「母の壁」のゆくえ：図1〜図4と表1の補足資料"
+subtitle: "公開したcsvから、論文の図と表を作るPythonとRのコード"
+author: "安藤道人（立教大学経済学部）"
+date: 2026-12-30
+lang: ja
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-title: "目次"
+    embed-resources: true
+    code-fold: false
+    code-copy: true
+    code-overflow: wrap
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## このページについて
+
+安藤道人「『母になることの後悔』と『母の壁』のゆくえ」（『生活協同組合研究』2027年1月号）の図1〜図4と表1の補足資料である。
+
+- 図と表の数値は、すべて `data/` フォルダのcsvファイルに収めた（下の「ダウンロード」から入手できる）。図はcsvを読み込んで描いており、csvの値のほかに数値は使っていない
+- 図は、論文に載せたPython版のコードで描いたものを示した。同じ図を描くR版のコードも載せたので、各図の下のタブで「Python」と「R」を切り替えて見られる（片方のタブを選ぶと、ほかの図のタブも同じ言語にそろう）
+- 図4は、報告書の集計表の値（末子の年齢別の割合と無回答）をcsvに収め、無回答を除く計算と、末子の年齢構成をそろえる計算をコードの中で行っている
+- 各csvの `source` などの列に、数値の出所（統計表の番号やページ）を書いた。統計の正式名は表1に、図の行ごとの出所のリンクは「表1の統計の出所（リンク）」にまとめた
+
+### ダウンロード
+
+- [haha-no-kabe-2027.zip](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/haha-no-kabe-2027.zip)：このページのもとのファイル（`supplement.qmd`）と、`data/` フォルダのcsvファイルをまとめたもの
+- [supplement.qmd](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/supplement.qmd)：このページのもとのファイルだけ
+- csvファイルと図は、下の「データ（csvファイル）」と「このページで作ったファイル」の表のリンクから、1つずつ入手できる
+
+### 再現のしかた
+
+zipファイルを展開し（`supplement.qmd` と `data/` フォルダが同じ場所に入っている）、[Quarto](https://quarto.org/) で `quarto render supplement.qmd` とすると、図（`fig/` フォルダ）とこのページ（`supplement.html`）が作り直される。このqmdのレンダリングには、RとPythonの両方が要る（Rのknitrとreticulateのパッケージで、Pythonのコードも実行する）。片方の言語だけを使う場合は、その言語の「共通の設定」と各図のコードを、順にコピーして実行すれば同じ図ができる（図4は、計算のコードを先に実行する）。
+
+- Python 3.12、pandas、numpy、matplotlib
+- R 4.6、ggplot2、patchwork、ragg（レンダリングにはknitr、reticulate、rmarkdownも使う）
+- レンダリングで「No module named 'pandas'」のようなエラーが出たら、reticulateが別のPythonを使っている。環境変数 `RETICULATE_PYTHON` に、上のパッケージを入れたPythonの場所を指定する
+- 日本語の文字は「Yu Gothic」（Windows）で描いた。ほかの環境では、共通の設定の `FONT` を手元の日本語フォントに変える（例：macOSなら `"Hiragino Sans"`）。フォントが変わると、文字の幅がわずかに変わる
+- 図は、掲載誌の白黒印刷に合わせて、幅150mmのグレースケールで作った
+
+## データ（csvファイル）
+
+| ファイル | 中身 | 主な列 |
+|----------------------------------|----------------------|------------------------------------------------------------|
+| [`data/fig1_hoiku.csv`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/data/fig1_hoiku.csv) | 図1の人数と割合 | `panel`（a＝人数、b＝割合）、`group`（段の見出し）、`label`（図の項目名）、`year0`・`v0`（2017年の値）、`year1`・`v1`（最新年の値）、`source` |
+| [`data/fig2_katei.csv`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/data/fig2_katei.csv) | 図2の割合（%） | `group`、`label`、`period`（図の右の列に書く時点）、`t0`・`v0`（基準時点）、`t1`・`v1`（最新時点）、`source` |
+| [`data/fig3_shokuba.csv`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/data/fig3_shokuba.csv) | 図3の割合（%） | 図2と同じ |
+| [`data/fig4_jilpt.csv`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/data/fig4_jilpt.csv) | 図4の元になる集計表の値（%） | `p16_02`・`na16_02`（2016年、末子0〜2歳の割合と無回答）、`p16_35`・`na16_35`（同、3〜5歳）、`p22_…`（2022年）、`n16_02`〜`n22_35`（回答者数）、`source2016`・`source2022`、`note`（足し合わせた選択肢など） |
+| [`data/table1_sources.csv`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/data/table1_sources.csv) | 表1 | `statistic`（統計、実施機関、年次）、`figures`（使用した図） |
+| [`data/sources_links.csv`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/data/sources_links.csv) | 図の行ごとの出所（リンク付き） | `figure`・`panel`・`label`・`id`（図の行。`id` は図1〜図4のcsvの `id` と同じ）、`source_base`・`source_latest`（基準時点・最新時点の出所。リンクはMarkdownの形）、`calc`（計算の有無と中身） |
+
+: {tbl-colwidths="[38,17,45]"}
+
+csvの文字コードはUTF-8。図の行の並びは、csvの行の並びのとおりである（見出しは `group` が変わるところに入れる）。
+
+## 共通の設定
+
+どの図にも使う設定と関数。変化は細い線で示し、図の上で4mm以上の長さがあるものは、線の先を「→」の形にした（それより短いものは線だけ）。
+
+::: {.panel-tabset group="language"}
+
+### Python
+
+```{python}
+#| label: py-setup
+#| results: hide
+import os
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+os.makedirs("fig", exist_ok=True)
+FONT = "Yu Gothic"
+plt.rcParams.update({"font.family": FONT, "font.size": 7.5, "pdf.fonttype": 42,
+                     "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
+                     "axes.linewidth": .5, "xtick.major.width": .5, "xtick.major.size": 2.5})
+INK, MID, LIGHT = "#1f1f1f", "#5a5a5a", "#dcdcdc"   # 線と文字、基準時点の数値、目盛り線
+W_MM, MIN_MM, LW = 150, 4.0, .7                     # 図の幅（mm）、矢印にする最短の長さ（mm）、線の太さ（pt）
+
+
+def seg(ax, x0, x1, i):
+    """x0 から x1 への変化を、i 行目に描く。図の上で MIN_MM 以上なら矢印にし、●の手前で止める"""
+    lo, hi = ax.get_xlim()
+    mm = abs(x1 - x0) * ax.get_position().width * W_MM / (hi - lo)
+    if mm >= MIN_MM:
+        ax.annotate("", xy=(x1, i), xytext=(x0, i), zorder=2,
+                    arrowprops=dict(arrowstyle="->,head_length=.4,head_width=.2", mutation_scale=8,
+                                    color=INK, lw=LW, shrinkA=0, shrinkB=2.8))
+    else:
+        ax.plot([x0, x1], [i, i], color=INK, lw=LW, zorder=2, solid_capstyle="butt")
+
+
+def mns(s):
+    """マイナス記号を「−」にする"""
+    return s.replace("-", "−")
+
+
+def dumbbell(ax, i, v0, v1, lab0):
+    """基準時点（○）と最新時点（●）を線で結び、両端に数値を書く"""
+    seg(ax, v0, v1, i)
+    ax.scatter([v0], [i], s=20, facecolor="white", edgecolor=INK, linewidths=.7, zorder=3)
+    ax.scatter([v1], [i], s=20, color=INK, zorder=3, linewidths=0)
+    up = v0 < v1
+    ax.annotate(lab0(v0), (v0, i), xytext=(-5 if up else 5, 0), textcoords="offset points",
+                ha="right" if up else "left", va="center", color=MID)
+    ax.annotate(f"{v1:.1f}", (v1, i), xytext=(5 if up else -5, 0), textcoords="offset points",
+                ha="left" if up else "right", va="center")
+
+
+def draw_rows(ax, d, xl, x_diff, title, title_y, x_per=None, head_box=True,
+              lab0=lambda v: f"{v:.1f}", wrap=lambda s: s, linespacing=None):
+    """図2〜図4：csv の行を上から並べる。group が変わるところに見出し行を入れる。
+    xl は見出しの左端、x_diff は変化の列、x_per は時点の列の位置（軸の幅を1とした位置）。
+    wrap と linespacing は、項目名を2行にするときに使う"""
+    tr = ax.get_yaxis_transform()
+    ax.set_xlim(-8, 104)
+    i = 0
+    for g, s in d.groupby("group", sort=False):
+        ax.text(xl, i, g, transform=tr, ha="left", va="center", fontweight="bold", zorder=5,
+                bbox=dict(facecolor="white", edgecolor="none", pad=1) if head_box else None)
+        i += 1
+        for r in s.itertuples():
+            dumbbell(ax, i, r.v0, r.v1, lab0)
+            ax.text(-.015, i, wrap(r.label), transform=tr, ha="right", va="center", linespacing=linespacing)
+            ax.text(x_diff, i, mns(f"{r.v1 - r.v0:+.1f}"), transform=tr, ha="right", va="center")
+            if x_per is not None:
+                ax.text(x_per, i, r.period, transform=tr, ha="left", va="center")
+            i += 1
+    ax.set_ylim(i - .4, -.6)
+    ax.set_yticks([])
+    ax.set_xticks(range(0, 101, 20))
+    ax.xaxis.grid(True, color=LIGHT, lw=.5)
+    ax.set_axisbelow(True)
+    ax.text(xl, title_y, title, transform=ax.transAxes, fontweight="bold", fontsize=8, va="bottom")
+    ax.text(x_diff, title_y, "変化(pp)", transform=ax.transAxes, va="bottom", ha="right")
+    if x_per is not None:
+        ax.text(x_per, title_y, "時点", transform=ax.transAxes, va="bottom")
+```
+
+### R
+
+```{r}
+#| label: r-setup
+library(ggplot2)
+library(patchwork)
+options(width = 200)   # 計算結果の表を折り返さずに表示する
+
+dir.create("fig", showWarnings = FALSE)
+FONT <- "Yu Gothic"
+INK <- "#1f1f1f"; MID <- "#5a5a5a"; LIGHT <- "#dcdcdc"   # 線と文字、基準時点の数値、目盛り線
+W <- 150                               # 図の幅（mm）
+TXT <- 7.5 / .pt                       # 図の中の文字（7.5pt）
+LW <- .7 / (.pt * 72.27 / 96)          # 変化の線（0.7pt）
+LW_GRID <- .5 / (.pt * 72.27 / 96)     # 目盛り線（0.5pt）
+mns <- function(x) gsub("-", "−", x)   # マイナス記号を「−」にする
+fmt1 <- function(v) sprintf("%.1f", v)
+
+base <- theme_minimal(base_family = FONT, base_size = 7.5) +
+  theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(),
+        panel.grid.major.x = element_line(colour = LIGHT, linewidth = LW_GRID),
+        axis.line.x = element_line(colour = INK, linewidth = LW_GRID),
+        axis.ticks.x = element_line(colour = INK, linewidth = LW_GRID), axis.ticks.length.x = unit(.9, "mm"),
+        axis.text.x = element_text(size = 7.5, colour = INK), axis.text.y = element_blank(),
+        axis.title = element_blank(), plot.background = element_rect(fill = "white", colour = NA))
+
+# 変化の線：図の上で4mm以上の長さがあれば矢印にし、●の手前（約1mm）で止める。pw はグラフ部分の幅（mm）
+geom_change <- function(x0, x1, y, lim, pw) {
+  long <- abs(x1 - x0) * pw / diff(lim) >= 4
+  s <- data.frame(x0 = x0, y = y, x1 = ifelse(long, x1 - sign(x1 - x0) * .99 * diff(lim) / pw, x1), arr = long)
+  list(geom_segment(data = s[!s$arr, ], aes(x0, y, xend = x1, yend = y), colour = INK, linewidth = LW, lineend = "butt"),
+       geom_segment(data = s[s$arr, ], aes(x0, y, xend = x1, yend = y), colour = INK, linewidth = LW,
+                    arrow = arrow(type = "open", angle = 27, length = unit(1.15, "mm"))))
+}
+
+# 図2〜図4：csv の行を上から並べる。group が変わるところに見出し行を入れる
+# ml・mr は左右の余白（mm）、xl は見出しの左端、x_diff・x_per は変化と時点の列の位置（グラフ部分の幅を1とした位置）
+plot_rows <- function(d, ml, mr, xl, x_diff, title, x_per = NA, head_box = TRUE, lab0 = fmt1,
+                      top = 6, bottom = 2) {
+  LA <- c(-8, 104); pw <- W - ml - mr
+  fx <- function(f) LA[1] + f * diff(LA)
+  off <- 1.76 * diff(LA) / pw          # 数値と○●のあいだ（5pt）
+  if (is.null(d$period)) d$period <- ""
+  rows <- do.call(rbind, lapply(unique(d$group), function(g) {
+    s <- d[d$group == g, ]
+    rbind(data.frame(lab = g, head = TRUE, v0 = NA, v1 = NA, per = ""),
+          data.frame(lab = s$label, head = FALSE, v0 = s$v0, v1 = s$v1, per = s$period))
+  }))
+  rows$y <- seq_len(nrow(rows)) - 1
+  it <- rows[!rows$head, ]; hd <- rows[rows$head, ]
+  it$up <- it$v0 < it$v1
+  ggplot() +
+    geom_change(it$v0, it$v1, it$y, LA, pw) +
+    geom_point(data = it, aes(v0, y), shape = 21, fill = "white", colour = INK, size = 1.5, stroke = .35) +
+    geom_point(data = it, aes(v1, y), shape = 21, fill = INK, colour = INK, size = 1.5, stroke = .2) +
+    geom_text(data = it, aes(v0 + ifelse(up, -off, off), y, label = lab0(v0), hjust = ifelse(up, 1, 0)),
+              family = FONT, size = TXT, colour = MID) +
+    geom_text(data = it, aes(v1 + ifelse(up, off, -off), y, label = fmt1(v1), hjust = ifelse(up, 0, 1)),
+              family = FONT, size = TXT, colour = INK) +
+    annotate("text", x = fx(-.015), y = it$y, label = it$lab, hjust = 1, lineheight = .95,
+             family = FONT, size = TXT, colour = INK) +
+    annotate("text", x = fx(x_diff), y = it$y, label = mns(sprintf("%+.1f", it$v1 - it$v0)),
+             hjust = 1, family = FONT, size = TXT, colour = INK) +
+    (if (!is.na(x_per)) annotate("text", x = fx(x_per), y = it$y, label = it$per, hjust = 0,
+                                  family = FONT, size = TXT, colour = INK)) +
+    (if (head_box) annotate("label", x = fx(xl), y = hd$y, label = hd$lab, hjust = 0, family = FONT, size = TXT,
+                            fontface = "bold", colour = INK, fill = "white", border.colour = NA,
+                            label.padding = unit(.3, "mm"))
+     else annotate("text", x = fx(xl), y = hd$y, label = hd$lab, hjust = 0, family = FONT, size = TXT,
+                   fontface = "bold", colour = INK)) +
+    annotate("text", x = fx(xl), y = -.9, label = title, hjust = 0, vjust = 0,
+             family = FONT, size = 8 / .pt, fontface = "bold", colour = INK) +
+    annotate("text", x = fx(x_diff), y = -.9, label = "変化(pp)", hjust = 1, vjust = 0, family = FONT, size = TXT, colour = INK) +
+    (if (!is.na(x_per)) annotate("text", x = fx(x_per), y = -.9, label = "時点", hjust = 0, vjust = 0,
+                                  family = FONT, size = TXT, colour = INK)) +
+    scale_x_continuous(breaks = seq(0, 100, 20)) +
+    scale_y_reverse() +
+    coord_cartesian(xlim = LA, ylim = c(-.6, nrow(rows) - .4), expand = FALSE, clip = "off") +
+    base + theme(plot.margin = margin(top, mr, bottom, ml, unit = "mm"))
+}
+
+save_png <- function(p, file, h) {
+  ragg::agg_png(file, width = W, height = h, units = "mm", res = 600, background = "white")
+  print(p); invisible(dev.off())
+}
+```
+
+:::
+
+## 図1　「保育の壁」関連統計の変化
+
+![](fig/fig1_python.png){fig-alt="図1。(a)人数の変化（2017年＝100）として、待機児童数9.3、除外4類型の合計値88.8、育児休業中265.3、特定の保育園等のみ希望96.6、地方単独事業を利用28.9、求職活動を休止53.6、保育所等の定員数111.6、申込者数103.0、利用児童数103.9、学童保育の登録児童数134.1、学童保育の待機児童数95.1。(b)割合の変化として、保育所等利用率（1・2歳児）45.7%から60.9%、全年齢42.4%から55.7%"}
+
+注：統計数値の出典については表1を参照。「除外4類型」とは、認可保育所入所を希望しているものの待機児童からは除外されている児童のこと。なお待機児童や除外4類型の定義は2017年3月に変更されたため、直後の2017年4月の数値については経過措置として旧定義での集計となっている自治体もある。ただし2018年の数値を100としても、待機児童数・除外4類型ともに傾向に大きな違いはない。また「保育所等」は、認可保育所、認定こども園、地域型保育事業（小規模保育など）などを指す。パネル(b)のppはパーセンテージポイント（%の差）を意味する。
+
+補足：(a)は2017年の値を100とした指数で、右の列に2017年と最新年の人数を示した。除外4類型の合計値は、①〜④の和としてコードの中で計算している（csvには含めていない）。2017年の定員は利用定員である（平成29年の取りまとめでは、認可定員を含めて2,735,238人）。保育所等利用率は、利用児童数÷就学前児童数。
+
+::: {.panel-tabset group="language"}
+
+### Python
+
+```{python}
+#| label: py-fig1
+#| results: hide
+d1 = pd.read_csv("data/fig1_hoiku.csv", encoding="utf-8")
+
+# (a) 人数：除外4類型の合計値（①〜④の和）を計算し、待機児童数の次に入れる
+a = d1[d1.panel == "a"].reset_index(drop=True)
+EXCL = ["ikukyu", "tokutei", "chitan", "kyushoku"]
+ex = a[a.id.isin(EXCL)]
+sum4 = pd.DataFrame([{"group": a.group[0], "id": "sum4", "label": "除外4類型の合計値",
+                      "v0": ex.v0.sum(), "year1": ex.year1.max(), "v1": ex.v1.sum()}])
+a = pd.concat([a.iloc[:1], sum4, a.iloc[1:]], ignore_index=True)
+rows = []                                  # (表示名, 行のデータ)。データが None は見出し行
+for g, s in a.groupby("group", sort=False):
+    rows.append((g, None))
+    rows += [(r.label, r) for r in s.itertuples()]
+# (b) 割合
+b = d1[d1.panel == "b"].reset_index(drop=True)
+
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(150 / 25.4, 140 / 25.4),
+                             gridspec_kw={"height_ratios": [len(rows), len(b) + .6]})
+fig.subplots_adjust(left=.29, right=.71, top=.955, bottom=.055, hspace=.2)
+
+# ---- (a) 人数の変化（2017年＝100）
+a1.set_xlim(-34, 355)
+a1.axvline(100, color=INK, lw=.7, zorder=1)
+for i, (lab, r) in enumerate(rows):
+    if r is None:
+        a1.text(-.405, i, lab, transform=a1.get_yaxis_transform(), ha="left", va="center", fontweight="bold", zorder=4,
+                bbox=dict(facecolor="white", edgecolor="none", pad=1))
+        continue
+    idx = 100 * r.v1 / r.v0
+    seg(a1, 100, idx, i)
+    a1.scatter([idx], [i], s=20, color=INK, zorder=3, linewidths=0)
+    right = idx >= 100
+    a1.annotate(f"{idx:.1f}", (idx, i), xytext=(5 if right else -5, 0), textcoords="offset points",
+                ha="left" if right else "right", va="center")
+    a1.text(-.015, i, lab, transform=a1.get_yaxis_transform(), ha="right", va="center")
+    a1.text(1.02, i, f"{int(r.v0):,} → {int(r.v1):,}（{int(r.year1)}年）", transform=a1.get_yaxis_transform(),
+            ha="left", va="center", color=INK)
+a1.set_ylim(len(rows) - .4, -.6)
+a1.set_yticks([])
+a1.set_xticks([0, 50, 100, 150, 200, 250, 300])
+a1.xaxis.grid(True, color=LIGHT, lw=.5)
+a1.set_axisbelow(True)
+a1.text(-.405, 1.02, "(a) 人数の変化（2017年＝100、●＝最新年）", transform=a1.transAxes, fontweight="bold", fontsize=8, va="bottom")
+a1.text(1.02, 1.02, "2017年 → 最新年（人）", transform=a1.transAxes, va="bottom", color=INK)
+
+# ---- (b) 割合の変化（%）
+a2.set_xlim(0, 100)
+XD, XT = 1.15, 1.19                        # 変化と時点の列の位置
+for i, r in enumerate(b.itertuples()):
+    dumbbell(a2, i, r.v0, r.v1, lambda v: f"{v:.1f}")
+    a2.text(-.015, i, r.label, transform=a2.get_yaxis_transform(), ha="right", va="center")
+    a2.text(XD, i, mns(f"{r.v1 - r.v0:+.1f}"), transform=a2.get_yaxis_transform(), ha="right", va="center")
+    a2.text(XT, i, f"2017年 → {int(r.year1)}年", transform=a2.get_yaxis_transform(), ha="left", va="center")
+a2.set_ylim(len(b) - .5, -.5)
+a2.set_yticks([])
+a2.set_xticks(range(0, 101, 10))
+a2.xaxis.grid(True, color=LIGHT, lw=.5)
+a2.set_axisbelow(True)
+a2.text(-.405, 1.04, "(b) 割合の変化（%、○＝2017年、●＝最新年）", transform=a2.transAxes, fontweight="bold", fontsize=8, va="bottom")
+a2.text(XD, 1.04, "変化(pp)", transform=a2.transAxes, va="bottom", ha="right")
+a2.text(XT, 1.04, "時点", transform=a2.transAxes, va="bottom")
+
+fig.savefig("fig/fig1_python.png", dpi=600, facecolor="white")
+fig.savefig("fig/fig1_python.pdf", facecolor="white")
+plt.close(fig)
+```
+
+### R
+
+```{r}
+#| label: r-fig1
+d1 <- read.csv("data/fig1_hoiku.csv", fileEncoding = "UTF-8")
+H1 <- 140; ML <- .29 * W; MR <- .29 * W; PW <- W - ML - MR   # 図の高さと左右の余白（mm）
+fx <- function(f, lim) lim[1] + f * diff(lim)
+fmtn <- function(x) formatC(x, format = "d", big.mark = ",")
+
+# (a) 人数：除外4類型の合計値（①〜④の和）を計算し、待機児童数の次に入れる
+a <- d1[d1$panel == "a", ]
+EXCL <- c("ikukyu", "tokutei", "chitan", "kyushoku")
+ex <- a[a$id %in% EXCL, ]
+s4 <- a[1, ]; s4$id <- "sum4"; s4$label <- "除外4類型の合計値"
+s4$v0 <- sum(ex$v0); s4$v1 <- sum(ex$v1); s4$year1 <- max(ex$year1)
+a <- rbind(a[1, ], s4, a[-1, ])
+ra <- do.call(rbind, lapply(unique(a$group), function(g) {
+  s <- a[a$group == g, ]
+  rbind(data.frame(lab = g, head = TRUE, v0 = NA, v1 = NA, year1 = NA),
+        data.frame(lab = s$label, head = FALSE, v0 = s$v0, v1 = s$v1, year1 = s$year1))
+}))
+ra$y <- seq_len(nrow(ra)) - 1
+it <- ra[!ra$head, ]; hd <- ra[ra$head, ]
+it$idx <- 100 * it$v1 / it$v0
+it$right <- it$idx >= 100
+LA <- c(-34, 355)
+off <- 1.76 * diff(LA) / PW             # 数値と●のあいだ（5pt）
+
+pa <- ggplot() +
+  geom_vline(xintercept = 100, colour = INK, linewidth = LW) +
+  geom_change(100, it$idx, it$y, LA, PW) +
+  geom_point(data = it, aes(idx, y), shape = 21, fill = INK, colour = INK, size = 1.5, stroke = .2) +
+  geom_text(data = it, aes(idx + ifelse(right, off, -off), y, label = sprintf("%.1f", idx), hjust = ifelse(right, 0, 1)),
+            family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(-.015, LA), y = it$y, label = it$lab, hjust = 1, family = FONT, size = TXT, colour = INK) +
+  annotate("label", x = fx(-.405, LA), y = hd$y, label = hd$lab, hjust = 0, family = FONT, size = TXT,
+           fontface = "bold", colour = INK, fill = "white", border.colour = NA, label.padding = unit(.3, "mm")) +
+  annotate("text", x = fx(1.02, LA), y = it$y, label = sprintf("%s → %s（%d年）", fmtn(it$v0), fmtn(it$v1), it$year1),
+           hjust = 0, family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(-.405, LA), y = -.95, label = "(a) 人数の変化（2017年＝100、●＝最新年）", hjust = 0, vjust = 0,
+           family = FONT, size = 8 / .pt, fontface = "bold", colour = INK) +
+  annotate("text", x = fx(1.02, LA), y = -.95, label = "2017年 → 最新年（人）", hjust = 0, vjust = 0,
+           family = FONT, size = TXT, colour = INK) +
+  scale_x_continuous(breaks = seq(0, 300, 50)) +
+  scale_y_reverse() +
+  coord_cartesian(xlim = LA, ylim = c(-.6, nrow(ra) - .4), expand = FALSE, clip = "off") +
+  base + theme(plot.margin = margin(5, MR, 1, ML, unit = "mm"))
+
+# (b) 割合の変化（%）
+rb <- d1[d1$panel == "b", ]
+rb$y <- seq_len(nrow(rb)) - 1
+rb$up <- rb$v0 < rb$v1
+LB <- c(0, 100)
+offb <- 1.76 * diff(LB) / PW
+
+pb <- ggplot() +
+  geom_change(rb$v0, rb$v1, rb$y, LB, PW) +
+  geom_point(data = rb, aes(v0, y), shape = 21, fill = "white", colour = INK, size = 1.5, stroke = .35) +
+  geom_point(data = rb, aes(v1, y), shape = 21, fill = INK, colour = INK, size = 1.5, stroke = .2) +
+  geom_text(data = rb, aes(v0 + ifelse(up, -offb, offb), y, label = fmt1(v0), hjust = ifelse(up, 1, 0)),
+            family = FONT, size = TXT, colour = MID) +
+  geom_text(data = rb, aes(v1 + ifelse(up, offb, -offb), y, label = fmt1(v1), hjust = ifelse(up, 0, 1)),
+            family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(-.015, LB), y = rb$y, label = rb$label, hjust = 1, family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(1.15, LB), y = rb$y, label = mns(sprintf("%+.1f", rb$v1 - rb$v0)),
+           hjust = 1, family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(1.19, LB), y = rb$y, label = sprintf("2017年 → %d年", rb$year1),
+           hjust = 0, family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(1.15, LB), y = -.62, label = "変化(pp)", hjust = 1, vjust = 0, family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(1.19, LB), y = -.62, label = "時点", hjust = 0, vjust = 0, family = FONT, size = TXT, colour = INK) +
+  annotate("text", x = fx(-.405, LB), y = -.62, label = "(b) 割合の変化（%、○＝2017年、●＝最新年）", hjust = 0, vjust = 0,
+           family = FONT, size = 8 / .pt, fontface = "bold", colour = INK) +
+  scale_x_continuous(breaks = seq(0, 100, 10)) +
+  scale_y_reverse() +
+  coord_cartesian(xlim = LB, ylim = c(-.5, nrow(rb) - .5), expand = FALSE, clip = "off") +
+  base + theme(plot.margin = margin(4, MR, 2, ML, unit = "mm"))
+
+fig1 <- pa / pb + plot_layout(heights = c(nrow(ra), nrow(rb) + .6))
+save_png(fig1, "fig/fig1_r.png", H1)
+```
+
+:::
+
+## 図2　「家庭の壁」関連統計の変化
+
+![](fig/fig2_python.png){fig-alt="図2。割合の変化（基準時点から最新時点）。男性の育休取得率5.14%から50.9%、取得した男性のうち1か月以上18.9%から51.1%、30代男性雇用者で週60時間以上14.6%から7.8%、夫が家事を日常的に34.4%から45.1%、妻の家事分担割合83.2%から80.6%、末子0から5歳で妻が家事の9割以上を担う世帯53.1%から37.9%、育児の9割以上38.1%から29.1%など"}
+
+注：統計数値の出典については表1を参照。ppはパーセンテージポイント（%の差）を意味する。(3)のみ、調査年の比較ではなく、同じ調査（2025年）で第1子の出生年が2015〜19年の夫婦と2020〜22年の夫婦を比べたもので、数値は「第1子が3歳になるまで」の夫の家事・育児の頻度である。
+
+補足：(1)の「2週間未満」「1か月以上」は、育児休業を終えて復職した男性のうちの割合（2017年度と2024年度の復職者）。(4)〜(6)は2018年と2022年の全国家庭動向調査で、(5)(6)の「末子0〜5歳」の行は、公表のクロス集計表から、不詳を除いて計算した（妻の就業を問わない）。(5)(6)の9割以上は、妻の分担割合が「90〜99%」と「100%」の世帯の合計。
+
+::: {.panel-tabset group="language"}
+
+### Python
+
+```{python}
+#| label: py-fig2
+#| results: hide
+d2 = pd.read_csv("data/fig2_katei.csv", encoding="utf-8")
+H_MM = 147
+fig, ax = plt.subplots(figsize=(150 / 25.4, H_MM / 25.4))
+fig.subplots_adjust(left=.315, right=.70, top=1 - 6.1 / H_MM, bottom=5.6 / H_MM)
+# 基準時点の値：10未満で小数第2位まであるもの（男性の育休取得率 5.14）は2桁で書く
+lab0 = lambda v: f"{v:.2f}" if v < 10 and v != round(v, 1) else f"{v:.1f}"
+draw_rows(ax, d2, xl=-.80, x_diff=1.15, x_per=1.18, lab0=lab0,
+          title="割合の変化（%、○＝基準時点、●＝最新時点）", title_y=1.012)
+fig.savefig("fig/fig2_python.png", dpi=600, facecolor="white")
+fig.savefig("fig/fig2_python.pdf", facecolor="white")
+plt.close(fig)
+```
+
+### R
+
+```{r}
+#| label: r-fig2
+d2 <- read.csv("data/fig2_katei.csv", fileEncoding = "UTF-8")
+# 基準時点の値：10未満で小数第2位まであるもの（男性の育休取得率 5.14）は2桁で書く
+lab0 <- function(v) ifelse(v < 10 & abs(v - round(v, 1)) > 1e-9, sprintf("%.2f", v), sprintf("%.1f", v))
+fig2 <- plot_rows(d2, ml = .315 * W, mr = .30 * W, xl = -.80, x_diff = 1.15, x_per = 1.18, lab0 = lab0,
+                  title = "割合の変化（%、○＝基準時点、●＝最新時点）")
+save_png(fig2, "fig/fig2_r.png", 147)
+```
+
+:::
+
+## 図3　「職場の壁」関連統計の変化
+
+![](fig/fig3_python.png){fig-alt="図3。割合の変化（基準時点から最新時点）。第1子の出産前後の就業継続率69.9%から80.5%、末子0から2歳の母で正規27.7%から47.6%、仕事なし48.2%から27.7%、末子3から5歳の母で正規23.1%から37.8%、女性30から34歳の正規雇用比率41.0%から57.4%、係長相当職に占める女性15.2%から20.9%、男女間賃金格差73.7から76.6など"}
+
+注：統計数値の出典については表1を参照。ppはパーセンテージポイント（%の差）を意味する。
+
+補足：(1)は図2の(3)と同じく、同じ調査（第17回出生動向基本調査、2025年）で第1子の出生年が2015〜19年の夫婦と2020〜24年の夫婦を比べたもの。(2)(3)は、国民生活基礎調査の統計表から計算した、末子の年齢別の母の仕事の割合。(4)は、労働力調査の正規の職員・従業員数を、同じ年齢の女性の人口で割った割合。男女間賃金格差は、男性の所定内給与を100としたときの女性の値。
+
+::: {.panel-tabset group="language"}
+
+### Python
+
+```{python}
+#| label: py-fig3
+#| results: hide
+d3 = pd.read_csv("data/fig3_shokuba.csv", encoding="utf-8")
+H_MM = 137
+fig, ax = plt.subplots(figsize=(150 / 25.4, H_MM / 25.4))
+fig.subplots_adjust(left=.315, right=.70, top=1 - 6.75 / H_MM, bottom=6.0 / H_MM)
+draw_rows(ax, d3, xl=-.80, x_diff=1.15, x_per=1.18, head_box=False,
+          title="割合の変化（%、○＝基準時点、●＝最新時点）", title_y=1.012)
+fig.savefig("fig/fig3_python.png", dpi=600, facecolor="white")
+fig.savefig("fig/fig3_python.pdf", facecolor="white")
+plt.close(fig)
+```
+
+### R
+
+```{r}
+#| label: r-fig3
+d3 <- read.csv("data/fig3_shokuba.csv", fileEncoding = "UTF-8")
+fig3 <- plot_rows(d3, ml = .315 * W, mr = .30 * W, xl = -.80, x_diff = 1.15, x_per = 1.18, head_box = FALSE,
+                  title = "割合の変化（%、○＝基準時点、●＝最新時点）")
+save_png(fig3, "fig/fig3_r.png", 137)
+```
+
+:::
+
+## 図4　JILPT調査における「母の壁」関連統計の変化
+
+![](fig/fig4_python.png){fig-alt="図4。末子0から5歳のふたり親世帯の母親の回答の2016年から2022年の変化。認可保育所を利用したことがある39.7%から52.7%、認定こども園11.6%から21.9%、認証保育所4.4%から3.6%、学童保育を今利用している（末子6から8歳）22.1%から30.3%、夫の家事・育児の分担が3割以下77.4%から66.2%、配偶者以外に子の世話の援助者がいない18.9%から18.4%、夫は外、妻は家庭に反対70.9%から85.2%、子が3歳までは子育てに専念が望ましい36.1%から18.3%、正社員・正規職員として働いている25.5%から40.6%、育休を利用したことがある34.4%から57.8%、今の働き方が子育てに専念39.9%から27.7%、仕事で疲れ切り家事・育児の一部ができなかった（月に数回以上、働く母のみ回答）62.8%から66.3%"}
+
+注：統計数値の出典については表1を参照。ppはパーセンテージポイント（%の差）を意味する。なお2016年は第4回調査、2022年は第6回調査であり、両者ともにふたり親世帯の母親の回答に限定したサンプルである。
+
+**図4の計算のしかた：** 図4の値は、労働政策研究・研修機構「子どものいる世帯の生活状況および保護者の就業に関する調査」の報告書に付いている集計表（2016年はJILPT調査シリーズNo.175の付属資料2「付属統計表」、2022年はNo.239の付属資料2「基礎クロス集計表」。どちらも重みづけなしの集計）から、次のように計算した。
+
+1. **表の値を写す**：ふたり親世帯の母親について、末子が0〜2歳と3〜5歳の行の割合（%）と無回答（%）を写す（csvの `p…` と `na…` の列）。いくつかの選択肢を足す指標（夫の分担の0割〜3割など）は足した値で、足した選択肢と値はcsvの `note` 列に書いた
+2. **無回答を除く**：表の割合は無回答を含む回答者全体に対する値なので、答えた人のうちの割合に直す。無回答を除いた割合 ＝ 表の値 ÷ (100 − 無回答) × 100
+3. **末子の年齢構成をそろえる**：0〜2歳と3〜5歳の値を、両年とも2016年の回答者数の比（345人と219人、およそ6対4）で平均する。2022年は3〜5歳の母親の比率が高い（203人と223人）ため、回答者をそのまま合計すると、子の年齢構成の違いが変化に混ざるからである。働く母だけが答える「仕事で疲れ切り」は働く母の人数（177人と142人）を使う。学童保育は末子6〜8歳の1つのグループだけである
+4. **変化と95%の幅**：変化 ＝ 2022年 − 2016年。下の「図4の値」の表の95%の幅は、単純無作為抽出とみなした目安で、1.96 × √( v16(100 − v16)/n16 ＋ v22(100 − v22)/n22 )（v は各年の値、n は回答者数の合計）
+
+正社員・正規職員の割合は、「仕事をしている」割合（問2(1)）と、働く母のうち「正社員・正規職員」の割合（問3）を、それぞれ無回答を除いてから掛けた値である（csvには掛けた結果を入れ、無回答は0とした）。
+
+::: {.panel-tabset group="language"}
+
+### Python
+
+```{python}
+#| label: py-fig4-calc
+z = pd.read_csv("data/fig4_jilpt.csv", encoding="utf-8")
+
+
+def share(p, na):
+    """無回答を除いた割合"""
+    return p / (100 - na) * 100
+
+
+# 重み＝2016年の回答者数（3〜5歳の列がない学童保育は、重み0）
+w02, w35 = z.n16_02, z.n16_35.fillna(0)
+for y in ["16", "22"]:
+    a = share(z[f"p{y}_02"], z[f"na{y}_02"])
+    b = share(z[f"p{y}_35"], z[f"na{y}_35"]).fillna(0)
+    z[f"v20{y}"] = (w02 * a + w35 * b) / (w02 + w35)
+n16 = z.n16_02 + z.n16_35.fillna(0)
+n22 = z.n22_02 + z.n22_35.fillna(0)
+z["change"] = z.v2022 - z.v2016
+z["ci95"] = 1.96 * np.sqrt(z.v2016 * (100 - z.v2016) / n16 + z.v2022 * (100 - z.v2022) / n22)
+z[["label", "v2016", "v2022", "change", "ci95"]].round(2)
+```
+
+```{python}
+#| label: py-fig4
+#| results: hide
+d4 = z.rename(columns={"v2016": "v0", "v2022": "v1"})
+LEFT, RIGHT = .41, .87
+fig, ax = plt.subplots(figsize=(150 / 25.4, 106 / 25.4))
+fig.subplots_adjust(left=LEFT, right=RIGHT, top=.93, bottom=.065)
+draw_rows(ax, d4, xl=-(LEFT - .01) / (RIGHT - LEFT), x_diff=1.11,
+          wrap=lambda s: s.replace("一部が", "一部が\n"), linespacing=1.1,   # 長い項目名を2行にする
+          title="末子0〜5歳の母親の回答（%、○＝2016年、●＝2022年）", title_y=1.015)
+fig.savefig("fig/fig4_python.png", dpi=600, facecolor="white")
+fig.savefig("fig/fig4_python.pdf", facecolor="white")
+plt.close(fig)
+```
+
+### R
+
+```{r}
+#| label: r-fig4
+z <- read.csv("data/fig4_jilpt.csv", fileEncoding = "UTF-8")
+share <- function(p, na) p / (100 - na) * 100          # 無回答を除いた割合
+nz <- function(x) ifelse(is.na(x), 0, x)
+
+# 重み＝2016年の回答者数（3〜5歳の列がない学童保育は、重み0）
+w02 <- z$n16_02; w35 <- nz(z$n16_35)
+z$v2016 <- (w02 * share(z$p16_02, z$na16_02) + w35 * nz(share(z$p16_35, z$na16_35))) / (w02 + w35)
+z$v2022 <- (w02 * share(z$p22_02, z$na22_02) + w35 * nz(share(z$p22_35, z$na22_35))) / (w02 + w35)
+n16 <- z$n16_02 + nz(z$n16_35); n22 <- z$n22_02 + nz(z$n22_35)
+z$change <- z$v2022 - z$v2016
+z$ci95 <- 1.96 * sqrt(z$v2016 * (100 - z$v2016) / n16 + z$v2022 * (100 - z$v2022) / n22)
+print(cbind(z["label"], round(z[c("v2016", "v2022", "change", "ci95")], 2)))
+
+d4 <- data.frame(group = z$group, label = sub("一部が", "一部が\n", z$label), v0 = z$v2016, v1 = z$v2022)
+LEFT <- .41; RIGHT <- .87
+fig4 <- plot_rows(d4, ml = LEFT * W, mr = (1 - RIGHT) * W, xl = -(LEFT - .01) / (RIGHT - LEFT), x_diff = 1.11,
+                  title = "末子0〜5歳の母親の回答（%、○＝2016年、●＝2022年）")
+save_png(fig4, "fig/fig4_r.png", 106)
+```
+
+:::
+
+**図4の値**（%、上のコードで計算したもの。95%の幅は、変化 ± この値）
+
+```{python}
+#| label: py-fig4-table
+#| echo: false
+#| output: asis
+print("| 項目 | 2016年 | 2022年 | 変化(pp) | 95%の幅 | 回答者数（2016年 / 2022年） |\n|" + "-" * 44 + "|------:|------:|-------:|------:|-----------:|")
+for r, a, b in zip(z.itertuples(), n16, n22):
+    print(f"| {r.label} | {r.v2016:.1f} | {r.v2022:.1f} | {mns(f'{r.change:+.1f}')} | ±{r.ci95:.1f} | {int(a)} / {int(b)} |")
+```
+
+## 表1　図1〜図4で使用した統計の出所
+
+```{python}
+#| label: py-table1
+#| echo: false
+#| output: asis
+t = pd.read_csv("data/table1_sources.csv", encoding="utf-8")
+print("| 統計（実施機関、年次） | 使用した図 |\n|" + "-" * 60 + "|" + "-" * 30 + "|")
+for r in t.itertuples():
+    print(f"| {r.statistic} | {r.figures} |")
+```
+
+注：公表された統計表から筆者が計算した数値も含んでいる。図の行ごとの出所（リンク、表・図表の番号やページ）は、次の「表1の統計の出所（リンク）」にまとめた。
+
+::: {.panel-tabset group="language"}
+
+### Python
+
+```{python}
+#| label: py-table1-code
+#| eval: false
+t = pd.read_csv("data/table1_sources.csv", encoding="utf-8")
+print("| 統計（実施機関、年次） | 使用した図 |\n|" + "-" * 60 + "|" + "-" * 30 + "|")
+for r in t.itertuples():
+    print(f"| {r.statistic} | {r.figures} |")
+```
+
+### R
+
+```{r}
+#| label: r-table1
+#| results: hide
+t1 <- read.csv("data/table1_sources.csv", fileEncoding = "UTF-8")
+knitr::kable(t1, col.names = c("統計（実施機関、年次）", "使用した図"))
+```
+
+:::
+
+## 表1の統計の出所（リンク）
+
+図の行ごとに、基準時点と最新時点の値をとった資料（リンク）と、その中の表・図表の番号やページを示す。表1の統計を、図の行ごとに細かくしたものである。「計算」が「あり」の行は、公表された値をそのまま使わず、足し合わせたり割合に直したりしている（計算のしかたは各図の注意点を参照）。リンク先は2026年12月に確認した。
+
+この表の中身は `data/sources_links.csv` に収めた（リンクはMarkdownの `[文字](URL)` の形で書いた）。
+
+```{python}
+#| label: py-links-setup
+#| echo: false
+links = pd.read_csv("data/sources_links.csv", encoding="utf-8")
+
+
+def link_table(fig, base="基準時点の出所", latest="最新時点の出所"):
+    d = links[links.figure == fig]
+    print(f"| 番号 | 図の行 | {base} | {latest} | 計算 |")
+    print("|" + "-" * 12 + "|" + "-" * 20 + "|" + "-" * 36 + "|" + "-" * 36 + "|" + "-" * 14 + "|")
+    for r in d.itertuples():
+        print(f"| {r.panel} | {r.label} | {r.source_base} | {r.source_latest} | {r.calc} |")
+```
+
+### 図1の出所
+
+図1(a)の値は人数、(b)は割合。
+
+```{python}
+#| label: py-links-fig1
+#| echo: false
+#| output: asis
+link_table("図1")
+```
+
+注意点：
+
+- 2017年の定員は、平成29年の取りまとめの値（認可定員を含む2,735,238人）ではなく、令和8年の取りまとめ p.2の利用定員（2,703,355人）を使っている
+- 学童保育の最新年は2025年（5月1日）。2026年の速報値は使っていない
+- 除外4類型の①〜④の順は、令和8年の取りまとめ p.15の表の順。この表には2016年〜2026年の各年の値と小計（合計値）が載っているので、2017年（69,224人）と2026年（61,448人）の合計値も、①〜④の個別の値も、この1枚で確かめられる
+
+### 図2の出所
+
+```{python}
+#| label: py-links-fig2
+#| echo: false
+#| output: asis
+link_table("図2")
+```
+
+注意点：
+
+- (1)の取得期間の2024年度は、第16表（3－3）の丸める前の値を足して計算している（丸めた値を足すと0.1ずれることがある）
+- (1)の取得期間は、基準時点・最新時点とも事業所調査の「育児休業後復職者」の取得期間の分布で、統計表の注による定義は次のとおり。基準時点（平成30年度調査）：調査前年度1年間（平成29年4月1日〜平成30年3月31日）に育児休業を終了し、復職した者。最新時点（令和7年度調査）：調査前年度1年間（令和6年4月1日〜令和7年3月31日）に育児休業（産後パパ育休を含む。）を終了し、復職した者
+- (3)の夫の家事・育児の頻度は、第1子が3歳になるまでのもので、第1子が3歳以上、15歳未満の夫婦について集計（図表9-9の注による）。基準時点は第1子が2015〜19年生まれ、最新時点は2020〜22年生まれ
+- (5)(6)の末子0〜5歳は、クロス集計表の末子が0〜5歳（0歳・1〜2歳・3〜5歳の子と同居）の世帯から、妻の家事（育児）分担割合が不詳の世帯を除いて計算している。除いた不詳は、家事が2018年45（717のうち）・2022年38（579のうち）、育児が2018年64（717のうち）・2022年39（579のうち）。妻の年齢では絞っていない（就業別の行は、家事が妻60歳未満、育児が妻50歳未満で12歳未満の子と同居する世帯。クロス集計表には、妻の年齢と末子の年齢を組み合わせた表がない）
+- (5)(6)の2022年は、Excelの丸める前の値で計算している。報告書の本文の数値（例：育児で妻が正規の24.3%）とは0.1違うことがある
+- 2018年の妻の就業の区分は「常勤」「パート」「その他」で、2022年の「正規」「非正規」「仕事なし」に対応させた。第7回は概要版 p.4で、非正規＝パート・アルバイト＋契約・嘱託・派遣社員、仕事なし＝現在働いていない、と定義している。第6回の概要版には区分の作り方の説明がないが、妻60歳未満の「パート」の人数（1,272人）がクロス集計表 表9の「パート・アルバイト」（1,206人）より多いことから、「パート」には嘱託・派遣社員も入っているとみられ（筆者の推定）、範囲はほぼ同じとみなした。第6回のクロス集計表の「その他」は嘱託・派遣社員のことで、概要版の「その他」（大多数は専業主婦）とは意味が違う
+
+### 図3の出所
+
+```{python}
+#| label: py-links-fig3
+#| echo: false
+#| output: asis
+link_table("図3")
+```
+
+注意点：
+
+- (2)(3)は、国民生活基礎調査（世帯票）の「同居児童ありの父母の者数，仕事の有－勤めか自営かの別－勤め先での呼称－無・父母・末子の年齢階級別」の表から、末子が0〜2歳・3〜5歳の母に占める割合を計算した。0〜2歳は0歳と1〜2歳の合計。「正規」「非正規」以外の仕事あり（役員、自営業主、家族従業者、内職など）は、図には示していない。「仕事あり」には休業者を含むので、0〜2歳の正規・非正規には育休中の母が含まれる
+- (4)は男女共同参画白書の「正規雇用比率」と同じ定義で、女性の5歳階級別。正規の数は詳細集計の5歳階級の表から取った。2025年の25〜29歳と30〜34歳は、白書（令和8年版 2-2図）の値（62.8%、54.2%）と約3pt違う（計算は59.6%、57.4%。2つを合わせた人数は一致）。白書の5歳階級の正規の数はe-Statの公表表で見つからず、原因は確かめられていない。35〜39歳・40〜44歳はほぼ一致する
+- 賃金格差のもとの値は、2017年が男性334.4千円・女性246.3千円（遡及集計。変更前の方法による公表値は男性335.5千円・女性246.1千円で73.4）、2025年が男性373,400円・女性285,900円（どちらも一般労働者の所定内給与）
+
+### 図4の出所
+
+出所の欄には、表に載っている末子0〜2歳と3〜5歳の割合（無回答を含む分母）と、括弧の中に無回答の割合を書いた。図の値は、それを無回答を除いた割合に直し、2016年の人数の構成で平均した値である。
+
+```{python}
+#| label: py-links-fig4
+#| echo: false
+#| output: asis
+link_table("図4", "2016年の出所", "2022年の出所")
+```
+
+注意点：
+
+- 表の行は、2016年は「ふたり親（母親回答）の末子年齢」の「２歳以下」「３歳～５歳」（学童保育は「６歳～８歳」）、2022年は「ふたり親世帯(母親回答)：末子2歳以下」「末子3-5歳」（学童保育は「末子6-8歳」）
+- 計算：年齢ごとに「表の割合÷(100−無回答)×100」とし、0〜2歳と3〜5歳を2016年の人数（345人と219人。仕事で疲れ切りの行は働いている母親の177人と142人）の比で平均した。2022年も同じ比を使う。式は (345×0〜2歳の値＋219×3〜5歳の値)÷564（仕事で疲れ切りは (177×…＋142×…)÷319）。例：認可保育所の2016年は 40.6÷(100−3.2)×100＝41.94、35.6÷(100−1.8)×100＝36.25、(345×41.94＋219×36.25)÷564＝39.73。手順と95%の幅の式は、このページの図4の節にある
+- 2つ以上の選択肢を合わせた行：夫の分担が3割以下は「0割」〜「3割」、「夫は外」に反対は「やや反対」＋「反対」、育休は「今利用している」＋「過去に利用したことがある」、仕事で疲れ切りは「ほぼ毎日」〜「月に何回かある」の合計（月に数回以上）
+- 正社員・正規職員は、問2(1)の「仕事をしている」の割合と、働いている母親のうち問3の「正社員・正規職員」の割合を、それぞれ無回答を除いて掛けた値。2016年：0〜2歳 51.3÷99.7×57.6÷99.4＝29.82、3〜5歳 64.8×28.9＝18.73。2022年：0〜2歳 66.0×66.4÷99.3＝44.13、3〜5歳 77.6÷99.6×45.1＝35.14（いずれも%）
+- ページは報告書に印刷されたページ番号。PDFのページは、No.175が印刷ページ＋8、No.239が印刷ページ＋6
+- 認可保育所・認定こども園・認証保育所は、問31(1)（保育施設を「いくつでも」選ぶ設問）の別々の選択肢で、認定こども園は認可保育所に含まれない。両方を選んだ人もいて重なりは表に載っていないので、それぞれの行は足し合わせられない。調査票には、認可保育所・認定こども園・認証保育所のどれにも説明はなく、施設名が並んでいるだけである（2016年・2022年とも）。認証保育所は、東京都の認証保育所のように、自治体が独自の基準で認める認可外保育施設とみられる。2022年の調査票では選択肢が5つ増えた（地域型保育、幼稚園預かり保育、病児・病後児保育、短期特例保育、ファミリーサポート事業。調査票はNo.175のPDF p.292、No.239のPDF p.84）
+- 2016年の問11アは p.98 の表を使う。p.99 にも問11アの表題の表があるが、数値は問11イと同じで、表題の誤りとみられる
+- 2022年の問33(1)の表は、No.239の[正誤対照（PDF）](https://www.jil.go.jp/institute/research/2024/documents/0239teisei.pdf)で訂正された【正】の表と一致することを確認済み
+
+**出所の表を作るコード**
+
+::: {.panel-tabset group="language"}
+
+### Python
+
+```{python}
+#| label: py-links-code
+#| eval: false
+links = pd.read_csv("data/sources_links.csv", encoding="utf-8")
+
+
+def link_table(fig, base="基準時点の出所", latest="最新時点の出所"):
+    """図ごとの出所の表を、Markdownの表として書き出す（チャンクのオプションは output: asis）"""
+    d = links[links.figure == fig]
+    print(f"| 番号 | 図の行 | {base} | {latest} | 計算 |")
+    print("|" + "-" * 12 + "|" + "-" * 20 + "|" + "-" * 36 + "|" + "-" * 36 + "|" + "-" * 14 + "|")
+    for r in d.itertuples():
+        print(f"| {r.panel} | {r.label} | {r.source_base} | {r.source_latest} | {r.calc} |")
+
+
+link_table("図1")
+link_table("図4", "2016年の出所", "2022年の出所")
+```
+
+### R
+
+```{r}
+#| label: r-links
+#| results: hide
+links <- read.csv("data/sources_links.csv", fileEncoding = "UTF-8")
+link_table <- function(fig, base = "基準時点の出所", latest = "最新時点の出所") {
+  d <- links[links$figure == fig, c("panel", "label", "source_base", "source_latest", "calc")]
+  knitr::kable(d, col.names = c("番号", "図の行", base, latest, "計算"), row.names = FALSE)
+}
+link_table("図1")
+link_table("図4", "2016年の出所", "2022年の出所")
+```
+
+:::
+
+## このページで作ったファイル
+
+| ファイル | 中身 |
+|----------------------------------------|------------------------------------------------------------|
+| [`fig1_python.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig1_python.png)、[`fig2_python.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig2_python.png)、[`fig3_python.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig3_python.png)、[`fig4_python.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig4_python.png) | 図1〜図4（Python版。論文に載せた図。幅150mm、600dpi） |
+| [`fig1_python.pdf`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig1_python.pdf)、[`fig2_python.pdf`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig2_python.pdf)、[`fig3_python.pdf`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig3_python.pdf)、[`fig4_python.pdf`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig4_python.pdf) | 同じ図のPDF（ベクター形式） |
+| [`fig1_r.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig1_r.png)、[`fig2_r.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig2_r.png)、[`fig3_r.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig3_r.png)、[`fig4_r.png`](https://michihito-ando.github.io/github_website/haha-no-kabe-2027/fig/fig4_r.png) | R版のコードで描いた同じ図（文字の位置などがわずかに違う） |
+
+: {tbl-colwidths="[50,50]"}

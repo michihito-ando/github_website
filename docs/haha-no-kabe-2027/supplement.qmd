@@ -10,7 +10,8 @@ format:
     toc-depth: 2
     toc-title: "目次"
     embed-resources: true
-    code-fold: false
+    code-fold: true
+    code-summary: "コードを表示"
     code-copy: true
     code-overflow: wrap
     number-sections: false
@@ -25,7 +26,7 @@ execute:
 安藤道人「『母になることの後悔』と『母の壁』のゆくえ」（『生活協同組合研究』2027年1月号）の図1〜図4と表1の補足資料である。
 
 - 図と表の数値は、すべて `data/` フォルダのcsvファイルに収めた（下の「ダウンロード」から入手できる）。図はcsvを読み込んで描いており、csvの値のほかに数値は使っていない
-- 図は、論文に載せたPython版のコードで描いたものを示した。同じ図を描くR版のコードも載せたので、各図の下のタブで「Python」と「R」を切り替えて見られる（片方のタブを選ぶと、ほかの図のタブも同じ言語にそろう）
+- 図は、論文に載せたPython版のコードで描いたものを示した。同じ図を描くR版のコードも載せたので、各図の下のタブで「Python」と「R」を切り替えて見られる（片方のタブを選ぶと、ほかの図のタブも同じ言語にそろう）。コードは折りたたんであり、「コードを表示」を押すと開く
 - 図4は、報告書の集計表の値（末子の年齢別の割合と無回答）をcsvに収め、無回答を除く計算と、末子の年齢構成をそろえる計算をコードの中で行っている
 - 各csvの `source` などの列に、数値の出所（統計表の番号やページ）を書いた。統計の正式名は表1に、図の行ごとの出所のリンクは「表1の統計の出所（リンク）」にまとめた
 
@@ -250,69 +251,74 @@ save_png <- function(p, file, h) {
 #| results: hide
 d1 = pd.read_csv("data/fig1_hoiku.csv", encoding="utf-8")
 
-# (a) 人数：除外4類型の合計値（①〜④の和）を計算し、待機児童数の次に入れる
-a = d1[d1.panel == "a"].reset_index(drop=True)
-EXCL = ["ikukyu", "tokutei", "chitan", "kyushoku"]
-ex = a[a.id.isin(EXCL)]
-sum4 = pd.DataFrame([{"group": a.group[0], "id": "sum4", "label": "除外4類型の合計値",
-                      "v0": ex.v0.sum(), "year1": ex.year1.max(), "v1": ex.v1.sum()}])
-a = pd.concat([a.iloc[:1], sum4, a.iloc[1:]], ignore_index=True)
-rows = []                                  # (表示名, 行のデータ)。データが None は見出し行
-for g, s in a.groupby("group", sort=False):
-    rows.append((g, None))
-    rows += [(r.label, r) for r in s.itertuples()]
-# (b) 割合
-b = d1[d1.panel == "b"].reset_index(drop=True)
 
-fig, (a1, a2) = plt.subplots(2, 1, figsize=(150 / 25.4, 140 / 25.4),
-                             gridspec_kw={"height_ratios": [len(rows), len(b) + .6]})
-fig.subplots_adjust(left=.29, right=.71, top=.955, bottom=.055, hspace=.2)
+def draw_fig1(d1):
+    # (a) 人数：除外4類型の合計値（①〜④の和）を計算し、待機児童数の次に入れる
+    a = d1[d1.panel == "a"].reset_index(drop=True)
+    EXCL = ["ikukyu", "tokutei", "chitan", "kyushoku"]
+    ex = a[a.id.isin(EXCL)]
+    sum4 = pd.DataFrame([{"group": a.group[0], "id": "sum4", "label": "除外4類型の合計値",
+                          "v0": ex.v0.sum(), "year1": ex.year1.max(), "v1": ex.v1.sum()}])
+    a = pd.concat([a.iloc[:1], sum4, a.iloc[1:]], ignore_index=True)
+    rows = []                                  # (表示名, 行のデータ)。データが None は見出し行
+    for g, s in a.groupby("group", sort=False):
+        rows.append((g, None))
+        rows += [(r.label, r) for r in s.itertuples()]
+    # (b) 割合
+    b = d1[d1.panel == "b"].reset_index(drop=True)
 
-# ---- (a) 人数の変化（2017年＝100）
-a1.set_xlim(-34, 355)
-a1.axvline(100, color=INK, lw=.7, zorder=1)
-for i, (lab, r) in enumerate(rows):
-    if r is None:
-        a1.text(-.405, i, lab, transform=a1.get_yaxis_transform(), ha="left", va="center", fontweight="bold", zorder=4,
-                bbox=dict(facecolor="white", edgecolor="none", pad=1))
-        continue
-    idx = 100 * r.v1 / r.v0
-    seg(a1, 100, idx, i)
-    a1.scatter([idx], [i], s=20, color=INK, zorder=3, linewidths=0)
-    right = idx >= 100
-    a1.annotate(f"{idx:.1f}", (idx, i), xytext=(5 if right else -5, 0), textcoords="offset points",
-                ha="left" if right else "right", va="center")
-    a1.text(-.015, i, lab, transform=a1.get_yaxis_transform(), ha="right", va="center")
-    a1.text(1.02, i, f"{int(r.v0):,} → {int(r.v1):,}（{int(r.year1)}年）", transform=a1.get_yaxis_transform(),
-            ha="left", va="center", color=INK)
-a1.set_ylim(len(rows) - .4, -.6)
-a1.set_yticks([])
-a1.set_xticks([0, 50, 100, 150, 200, 250, 300])
-a1.xaxis.grid(True, color=LIGHT, lw=.5)
-a1.set_axisbelow(True)
-a1.text(-.405, 1.02, "(a) 人数の変化（2017年＝100、●＝最新年）", transform=a1.transAxes, fontweight="bold", fontsize=8, va="bottom")
-a1.text(1.02, 1.02, "2017年 → 最新年（人）", transform=a1.transAxes, va="bottom", color=INK)
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(150 / 25.4, 140 / 25.4),
+                                 gridspec_kw={"height_ratios": [len(rows), len(b) + .6]})
+    fig.subplots_adjust(left=.29, right=.71, top=.955, bottom=.055, hspace=.2)
 
-# ---- (b) 割合の変化（%）
-a2.set_xlim(0, 100)
-XD, XT = 1.15, 1.19                        # 変化と時点の列の位置
-for i, r in enumerate(b.itertuples()):
-    dumbbell(a2, i, r.v0, r.v1, lambda v: f"{v:.1f}")
-    a2.text(-.015, i, r.label, transform=a2.get_yaxis_transform(), ha="right", va="center")
-    a2.text(XD, i, mns(f"{r.v1 - r.v0:+.1f}"), transform=a2.get_yaxis_transform(), ha="right", va="center")
-    a2.text(XT, i, f"2017年 → {int(r.year1)}年", transform=a2.get_yaxis_transform(), ha="left", va="center")
-a2.set_ylim(len(b) - .5, -.5)
-a2.set_yticks([])
-a2.set_xticks(range(0, 101, 10))
-a2.xaxis.grid(True, color=LIGHT, lw=.5)
-a2.set_axisbelow(True)
-a2.text(-.405, 1.04, "(b) 割合の変化（%、○＝2017年、●＝最新年）", transform=a2.transAxes, fontweight="bold", fontsize=8, va="bottom")
-a2.text(XD, 1.04, "変化(pp)", transform=a2.transAxes, va="bottom", ha="right")
-a2.text(XT, 1.04, "時点", transform=a2.transAxes, va="bottom")
+    # ---- (a) 人数の変化（2017年＝100）
+    a1.set_xlim(-34, 355)
+    a1.axvline(100, color=INK, lw=.7, zorder=1)
+    for i, (lab, r) in enumerate(rows):
+        if r is None:
+            a1.text(-.405, i, lab, transform=a1.get_yaxis_transform(), ha="left", va="center", fontweight="bold", zorder=4,
+                    bbox=dict(facecolor="white", edgecolor="none", pad=1))
+            continue
+        idx = 100 * r.v1 / r.v0
+        seg(a1, 100, idx, i)
+        a1.scatter([idx], [i], s=20, color=INK, zorder=3, linewidths=0)
+        right = idx >= 100
+        a1.annotate(f"{idx:.1f}", (idx, i), xytext=(5 if right else -5, 0), textcoords="offset points",
+                    ha="left" if right else "right", va="center")
+        a1.text(-.015, i, lab, transform=a1.get_yaxis_transform(), ha="right", va="center")
+        a1.text(1.02, i, f"{int(r.v0):,} → {int(r.v1):,}（{int(r.year1)}年）", transform=a1.get_yaxis_transform(),
+                ha="left", va="center", color=INK)
+    a1.set_ylim(len(rows) - .4, -.6)
+    a1.set_yticks([])
+    a1.set_xticks([0, 50, 100, 150, 200, 250, 300])
+    a1.xaxis.grid(True, color=LIGHT, lw=.5)
+    a1.set_axisbelow(True)
+    a1.text(-.405, 1.02, "(a) 人数の変化（2017年＝100、●＝最新年）", transform=a1.transAxes, fontweight="bold", fontsize=8, va="bottom")
+    a1.text(1.02, 1.02, "2017年 → 最新年（人）", transform=a1.transAxes, va="bottom", color=INK)
 
-fig.savefig("fig/fig1_python.png", dpi=600, facecolor="white")
-fig.savefig("fig/fig1_python.pdf", facecolor="white")
-plt.close(fig)
+    # ---- (b) 割合の変化（%）
+    a2.set_xlim(0, 100)
+    XD, XT = 1.15, 1.19                        # 変化と時点の列の位置
+    for i, r in enumerate(b.itertuples()):
+        dumbbell(a2, i, r.v0, r.v1, lambda v: f"{v:.1f}")
+        a2.text(-.015, i, r.label, transform=a2.get_yaxis_transform(), ha="right", va="center")
+        a2.text(XD, i, mns(f"{r.v1 - r.v0:+.1f}"), transform=a2.get_yaxis_transform(), ha="right", va="center")
+        a2.text(XT, i, f"2017年 → {int(r.year1)}年", transform=a2.get_yaxis_transform(), ha="left", va="center")
+    a2.set_ylim(len(b) - .5, -.5)
+    a2.set_yticks([])
+    a2.set_xticks(range(0, 101, 10))
+    a2.xaxis.grid(True, color=LIGHT, lw=.5)
+    a2.set_axisbelow(True)
+    a2.text(-.405, 1.04, "(b) 割合の変化（%、○＝2017年、●＝最新年）", transform=a2.transAxes, fontweight="bold", fontsize=8, va="bottom")
+    a2.text(XD, 1.04, "変化(pp)", transform=a2.transAxes, va="bottom", ha="right")
+    a2.text(XT, 1.04, "時点", transform=a2.transAxes, va="bottom")
+
+    fig.savefig("fig/fig1_python.png", dpi=600, facecolor="white")
+    fig.savefig("fig/fig1_python.pdf", facecolor="white")
+    plt.close(fig)
+
+
+draw_fig1(d1)
 ```
 
 ### R
@@ -498,6 +504,7 @@ save_png(fig3, "fig/fig3_r.png", 137)
 
 ```{python}
 #| label: py-fig4-calc
+#| code-summary: "コードを表示（図4の値の計算）"
 z = pd.read_csv("data/fig4_jilpt.csv", encoding="utf-8")
 
 
@@ -516,6 +523,7 @@ for y in ["16", "22"]:
 
 ```{python}
 #| label: py-fig4
+#| code-summary: "コードを表示（図の作成）"
 #| results: hide
 d4 = z.rename(columns={"v2016": "v0", "v2022": "v1"})
 LEFT, RIGHT = .41, .87
